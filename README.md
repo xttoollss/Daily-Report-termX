@@ -1,5 +1,4 @@
-# Terminal Daily Report
-- Tanpa config.js diisi: app jalan dalam mode phone sahaja (untuk test).
-- Untuk sync team: isi config.js (URL + anon key, JANGAN service_role), tukar email dalam supabase-schema.sql, run di SQL Editor.
-- Supabase Auth: hidupkan "Confirm email" (wajib, supaya orang lain tak boleh daftar guna email ahli).
-- Upload semua fail ke GitHub, hidupkan Pages.
+# Terminal Daily Report v3
+Update from v2: upload these files over the old ones in your GitHub repository.
+Keep your existing `config.js` and `supabase-schema.sql`. They are not in this package on purpose, and the database does not need any change.
+Reports saved with v2 open in v3 automatically.
