@@ -96,7 +96,7 @@ async function start(){$('#auth').hidden=true;$('#app').hidden=false;await load(
 if(!cloud)start();else try{
  const{createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');db=createClient(U,K);
  $('#auth').onsubmit=async e=>{e.preventDefault();const c={email:$('#email').value,password:$('#pass').value},up=e.submitter?.value==='up';
-  const{data,error}=up?await db.auth.signUp(c):await db.auth.signInWithPassword(c);
+  const{data,error}=up?await db.auth.signUp({...c,options:{emailRedirectTo:location.origin+location.pathname}}):await db.auth.signInWithPassword(c);
   if(error||!data.session)return $('#msg').textContent=error?.message||'Confirm your email first, then log in.';start()};
  $('#out').hidden=false;$('#out').onclick=async()=>{await db.auth.signOut();location.reload()};
  const{data:{session}}=await db.auth.getSession();if(session)start();else $('#auth').hidden=false}
