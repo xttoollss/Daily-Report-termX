@@ -95,9 +95,10 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
 async function start(){$('#auth').hidden=true;$('#app').hidden=false;await load()}
 if(!cloud)start();else try{
  const{createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');db=createClient(U,K);
- $('#auth').onsubmit=async e=>{e.preventDefault();const c={email:$('#email').value,password:$('#pass').value},up=e.submitter?.value==='up';
-  const{data,error}=up?await db.auth.signUp({...c,options:{emailRedirectTo:location.origin+location.pathname}}):await db.auth.signInWithPassword(c);
-  if(error||!data.session)return $('#msg').textContent=error?.message||'Confirm your email first, then log in.';start()};
- $('#out').hidden=false;$('#out').onclick=async()=>{await db.auth.signOut();location.reload()};
+ $('#auth').onsubmit=async e=>{e.preventDefault();
+  // Supabase needs an email, so "operator" becomes operator@daily-report.internal. A full email also works.
+  const u=$('#user').value.trim().toLowerCase(),{error}=await db.auth.signInWithPassword({email:u.includes('@')?u:u+'@daily-report.internal',password:$('#pass').value});
+  if(error)return $('#msg').textContent=error.message;start()};
+ $('#out').hidden=false;$('#out').onclick=async()=>{await db.auth.signOut({scope:'local'});location.reload()};
  const{data:{session}}=await db.auth.getSession();if(session)start();else $('#auth').hidden=false}
 catch(e){console.error(e);$('#auth').hidden=false;$('#msg').textContent='Cannot connect. Check your internet connection and reload the page.'}
