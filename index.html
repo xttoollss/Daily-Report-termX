@@ -1,9 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#cfe6ec" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0b1f29" media="(prefers-color-scheme:dark)"><title>Terminal Daily Report</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>
-<form id="auth" class="glass" hidden><h1>Terminal Daily Report</h1><input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="pass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" minlength="6" required><button class="main" value="in">Log in</button><button value="up">Create account</button><p id="msg" role="status"></p></form>
-<main id="app" hidden><div class="top"><h1>Terminal Daily Report</h1><span id="clock"></span></div>
-<div id="bar" class="glass"><div class="bar"><span id="terms" class="chips"></span><input id="date" type="date" aria-label="Report date"></div><nav id="steps" aria-label="Steps"></nav><small id="status" role="status"></small></div>
-<div class="meta"><button id="carry" class="link" hidden>Continue from previous report</button><button id="out" class="link" hidden>Log out</button></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b6470" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0c3f47" media="(prefers-color-scheme:dark)"><title>Terminal Daily Report</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"></head><body>
+<form id="auth" hidden><h1>Terminal Daily Report</h1><label>Email<input id="email" type="email" autocomplete="email" required></label><label>Password<input id="pass" type="password" autocomplete="current-password" minlength="6" required></label><button class="main" value="in">Log in</button><button value="up">Create account</button><p id="msg" role="status"></p></form>
+<main id="app" hidden><div class="top"><h1>Terminal Daily Report</h1><span id="clock"></span><button id="out" class="link" hidden>Log out</button></div>
+<div id="bar"><div class="bar"><span id="terms"></span><input id="date" type="date" aria-label="Report date"></div><nav id="steps" aria-label="Steps"></nav><small id="status" role="status"></small></div>
+<button id="carry" hidden>Continue from previous report</button>
 <fieldset id="form"></fieldset>
-<section id="preview" class="glass" hidden><h2>Preview</h2><p id="warn"></p><pre id="text"></pre><button id="copy">Copy text</button></section>
-<footer class="glass"><button id="next" class="main">Next</button></footer></main>
+<section id="preview" hidden><h2>Preview</h2><p id="warn"></p><pre id="text"></pre><button id="copy">Copy text</button></section>
+<footer><button id="next" class="main">Next</button></footer></main>
 <script type="module" src="app.js"></script></body></html>

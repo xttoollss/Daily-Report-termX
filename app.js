@@ -1,7 +1,7 @@
 import{SUPABASE_URL as U,SUPABASE_ANON_KEY as K}from'./config.js';
 import{STEPS,SLOTS,FORMS,LIGHTS,blank,report,checks,carry,upgrade,brief,move,touched,t2,bdText}from'./report.js';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const cloud=!U.includes('YOUR-PROJECT');let db,term='T1',step=0,d=blank(),base=null,key,timer,seq=0,ready=false,open='',more=new Set();
+const cloud=!U.includes('YOUR-PROJECT');let db,term='T1',step=0,d=blank(),base=null,key,timer,seq=0,ready=false,text='',open='',more=new Set();
 const get=p=>p.split('.').reduce((o,k)=>o?.[k],d),set=(p,v)=>{const a=p.split('.'),k=a.pop();a.reduce((o,x)=>o[x]??={},d)[k]=v};
 const lsKey=k=>`tdr2:${k.t}:${k.date}`,status=(t,bad)=>{$('#status').textContent=t;$('#status').className=bad?'bad':''};
 const inp=(l,p,x='')=>`<label class="row"><span>${l}</span><input data-p="${p}" value="${esc(get(p))}" ${x}></label>`;
@@ -40,14 +40,14 @@ function sections(s){
  return[['work','Maintenance / Contractor',()=>joined(d.work.map(w=>w.who||w.desc)),()=>d.work.map((w,i)=>`<div class="item">${inp('Contractor / dept',`work.${i}.who`,'list="who"')}<textarea data-p="work.${i}.desc" rows="2" aria-label="Work description" placeholder="Work description">${esc(w.desc)}</textarea>${chips('Status',`work.${i}.status`,['Done','In progress'])}${del('work',i)}</div>`).join('')+'<button type="button" class="link" data-add="work">+ Work</button>']]}
 const all=()=>{const s=STEPS[term][step],x=()=>d.extra[s]??[];return[...sections(s),['extra','Additional lines',()=>joined(x()),()=>x().map((v,i)=>`<div class="row"><input class="wide" data-p="extra.${s}.${i}" value="${esc(v)}" aria-label="Additional line"><button type="button" data-del="extra.${s}" data-i="${i}">Remove</button></div>`).join('')+`<button type="button" class="link" data-add="extra.${s}">+ Add</button>`]]};
 // Optional sections stay blank when empty
-const sumTag=(id,s)=>`<small data-sum="${id}" ${s?'':'class="none"'}>${s?esc(s):['extra','mov'].includes(id)?'':'Nothing to report yet'}</small>`;
+const sumTag=(id,s)=>`<small data-sum="${id}" ${s?'':'class="none"'}>${s?esc(s):['extra','mov'].includes(id)?'':'Not in report'}</small>`;
 const list=(id,a)=>`<datalist id="${id}">${a.map(v=>`<option value="${v}">`).join('')}</datalist>`;
 function render(){
  $('#terms').innerHTML=Object.keys(STEPS).map(t=>`<button data-term="${t}" aria-pressed="${t===term}">${t}</button>`).join('');
  $('#steps').innerHTML=STEPS[term].map((n,i)=>`<button data-step="${i}" ${i===step?'aria-current="step"':''}>${n}</button>`).join('');
  $('#form').innerHTML=list('tanks',TANKS[term])+list('prod',PROD[term])+list('who',['SANICS','EcoLab','TCSB','Elect','Rotating','Static','Inst'])+all().map(([id,t,sum,f])=>{const o=open===id;return`<section class="sec" id="s-${id}"><h2><button type="button" data-sec="${id}" aria-expanded="${o}"><span><b>${t}</b>${sumTag(id,sum())}</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></h2>${o?`<div class="in">${f()}</div>`:''}</section>`}).join('');
  $('#form').disabled=!ready;preview(!$('#preview').hidden)}
-function preview(on){$('#preview').hidden=!on;$('#next').textContent=on?'Share to WhatsApp':step<STEPS[term].length-1?'Next':'Preview'}
+function preview(on){$('#preview').hidden=!on;$('#next').textContent=on?'Share to WhatsApp':step<STEPS[term].length-1?`Next: ${STEPS[term][step+1]}`:'Preview report'}
 function goStep(i){step=i;open=sections(STEPS[term][i]).length===1?sections(STEPS[term][i])[0][0]:'';preview(false);render();scrollTo(0,0)}
 function keep(k,data,b,dirty){localStorage.setItem(lsKey(k),JSON.stringify({data,base:b,dirty}))}
 function changed(){if(!ready)return;$('#carry').hidden=true;preview(false);keep(key,d,base,true);status('Saving…');clearTimeout(timer);timer=setTimeout(save,800)}
@@ -83,14 +83,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else return;render();if(focus)$(focus)?.focus({preventScroll:true});changed()});
 $('#next').onclick=e=>{if(!ready)return;
  // detail>1: a double tap on Preview must not skip straight to WhatsApp
- if(!$('#preview').hidden){if(e.detail<2)window.open('https://wa.me/?text='+encodeURIComponent($('#text').textContent),'_blank');return}
+ if(!$('#preview').hidden){if(e.detail<2)window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');return}
  if(step<STEPS[term].length-1)return goStep(step+1);
- $('#warn').textContent=checks(term,d).join('\n');$('#text').textContent=report(term,key.date,d);preview(true);$('#preview').scrollIntoView()};
-$('#copy').onclick=()=>navigator.clipboard.writeText($('#text').textContent).then(()=>status('Copied'),()=>status('Copy is not available in this browser',true));
+ $('#warn').textContent=checks(term,d).join('\n');text=report(term,key.date,d);
+ // Show *heading* as bold, like WhatsApp does. Copy and share still send the raw text.
+ $('#text').innerHTML=esc(text).replace(/^\*([^*\n]+)\*/gm,'<b>$1</b>');preview(true);$('#preview').scrollIntoView()};
+$('#copy').onclick=()=>navigator.clipboard.writeText(text).then(()=>status('Copied'),()=>status('Copy is not available in this browser',true));
 $('#carry').onclick=previous;$('#date').onchange=e=>{if(!e.target.value)return e.target.value=key.date;go(term)};
 addEventListener('online',()=>ready&&save());
 const t=new Date();$('#date').value=new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const tick=()=>{const n=new Date();$('#clock').textContent=n.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'})+', '+n.toTimeString().slice(0,5)};tick();setInterval(tick,5000);
+const tick=()=>{const n=new Date();$('#clock').textContent=n.toLocaleDateString('en-GB',{weekday:'short'})+' '+n.toTimeString().slice(0,5)};tick();setInterval(tick,5000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
 async function start(){$('#auth').hidden=true;$('#app').hidden=false;await load()}
 if(!cloud)start();else try{
