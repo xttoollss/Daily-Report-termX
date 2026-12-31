@@ -1,7 +1,7 @@
 create table if not exists public.members(email text primary key);
 alter table public.members enable row level security;
 -- TUKAR kepada email awak; tambah ahli team dengan cara yang sama
-insert into public.members values ('awak@contoh.com') on conflict do nothing;
+insert into public.members values ('ryzalren@gmail.com') on conflict do nothing;
 create or replace function public.is_member() returns boolean language sql security definer set search_path=public stable
 as $$ select exists(select 1 from members where lower(email)=lower(auth.jwt()->>'email')) $$;
 create table if not exists public.terminal_reports(terminal text check(terminal in('T1','T2','T3')),report_date date,data jsonb not null,updated_by text,updated_at timestamptz,primary key(terminal,report_date));
