@@ -1,0 +1,9 @@
+<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terminal Daily Report</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"></head><body>
+<form id="auth" hidden><h1>Terminal Daily Report</h1><input id="email" type="email" placeholder="Email" required><input id="pass" type="password" placeholder="Password" minlength="6" required><button class="main" value="in">Log in</button><button value="up">Daftar akaun</button><p id="msg"></p></form>
+<main id="app" hidden><header><span id="terms" class="chips"></span><input id="date" type="date" aria-label="Tarikh"></header><nav id="steps"></nav>
+<div class="row"><small id="status" role="status"></small><button id="out" class="link" hidden>Log out</button></div>
+<button id="carry" class="link" hidden>Sambung dari report sebelum</button>
+<fieldset id="form"></fieldset>
+<section id="preview" hidden><p id="warn"></p><pre id="text"></pre><button id="share" class="main">Share ke WhatsApp</button><button id="copy">Copy text</button></section>
+<footer><button id="next" class="main">Seterusnya</button></footer></main>
+<script type="module" src="app.js"></script></body></html>
