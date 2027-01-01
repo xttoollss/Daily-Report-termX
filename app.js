@@ -99,6 +99,9 @@ if(!cloud)start();else try{
   // Supabase needs an email, so "operator" becomes operator@daily-report.internal. A full email also works.
   const u=$('#user').value.trim().toLowerCase(),{error}=await db.auth.signInWithPassword({email:u.includes('@')?u:u+'@daily-report.internal',password:$('#pass').value});
   if(error)return $('#msg').textContent=error.message;start()};
- $('#out').hidden=false;$('#out').onclick=async()=>{await db.auth.signOut({scope:'local'});location.reload()};
+ $('#out').hidden=false;$('#out').onclick=async()=>{
+  // On weak signal signOut can hang or fail and keep the session, so always clear it from this phone.
+  await Promise.race([db.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))]);
+  localStorage.removeItem(`sb-${new URL(U).hostname.split('.')[0]}-auth-token`);location.reload()};
  const{data:{session}}=await db.auth.getSession();if(session)start();else $('#auth').hidden=false}
 catch(e){console.error(e);$('#auth').hidden=false;$('#msg').textContent='Cannot connect. Check your internet connection and reload the page.'}
