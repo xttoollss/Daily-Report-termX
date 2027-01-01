@@ -1,8 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#cfe6ec" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0b1f29" media="(prefers-color-scheme:dark)"><title>Terminal Daily Report</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>
+<div id="splash" onclick="this.remove()"><img src="logo.webp" width="200" height="200" alt=""></div>
 <form id="auth" class="glass" hidden><h1>Terminal Daily Report</h1><input id="user" placeholder="Username" aria-label="Username" autocomplete="username" autocapitalize="none" spellcheck="false" required><input id="pass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" minlength="6" required><button class="main">Log in</button><p id="msg" role="status"></p></form>
 <main id="app" hidden><div class="top"><h1>Terminal Daily Report</h1><span id="clock"></span></div>
 <div id="bar" class="glass"><div class="bar"><span id="terms" class="chips"></span><input id="date" type="date" aria-label="Report date"></div><nav id="steps" aria-label="Steps"></nav><small id="status" role="status"></small></div>
-<div class="meta"><button id="carry" class="link" hidden>Continue from previous report</button><button id="out" class="link" hidden>Log out</button></div>
+<div class="meta"><a class="link" href="../TermXmaster/#open">Menu</a><button id="carry" class="link" hidden>Continue from previous report</button><button id="out" class="link" hidden>Log out</button></div>
 <fieldset id="form"></fieldset>
 <section id="preview" class="glass" hidden><h2>Preview</h2><p id="warn"></p><pre id="text"></pre><button id="copy">Copy text</button></section>
 <footer class="glass"><button id="next" class="main">Next</button></footer></main>
