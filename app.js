@@ -1,5 +1,5 @@
 import{SUPABASE_URL as U,SUPABASE_ANON_KEY as K}from'./config.js';
-import{STEPS,SLOTS,FORMS,LIGHTS,blank,report,checks,carry,upgrade,brief,move,touched,t2,bdText}from'./report.js';
+import{STEPS,SLOTS,FORMS,LIGHTS,blank,report,checks,carry,upgrade,brief,move,touched,t2,bdText,tanker,TANKERS}from'./report.js';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cloud=!U.includes('YOUR-PROJECT');let db,term='T1',step=0,d=blank(),base=null,key,timer,seq=0,ready=false,open='',more=new Set();
 const get=p=>p.split('.').reduce((o,k)=>o?.[k],d),set=(p,v)=>{const a=p.split('.'),k=a.pop();a.reduce((o,x)=>o[x]??={},d)[k]=v};
@@ -29,7 +29,7 @@ function sections(s){
   if(term==='T3'){const t=['','nil','1','2','3','4','5'];return[...f,...(d.mov.length?[other]:[]),
    ['lt','BZ, TL, TBA, C5',()=>joined(LIGHTS.map(k=>d.lt[k]&&`${k} ${d.lt[k].toLowerCase()}`)),()=>LIGHTS.map(k=>chips(k,'lt.'+k,['No movement','Rundown i/p'])).join('')],
    ['bd','BD',()=>bdText(d),()=>chips('Rundown','bd.run',['2TK-A','2TK-B'],1)+chips('Circulation','bd.circ',['2TK-A','2TK-B'],1)],
-   ['tk','Tanker',()=>joined([d.tk.syn&&`Synthomer ${d.tk.syn}`,d.tk.tg&&`Top Glove ${d.tk.tg}`,d.tk.tl&&`TL ${d.tk.tl}`]),()=>sel('BD Synthomer','tk.syn',t)+sel('BD Top Glove','tk.tg',t)+sel('TL','tk.tl',t)]]}
+   ['tk','Tanker',()=>joined([d.tk.syn&&`Synthomer ${tanker(d,'syn')}`,d.tk.tg&&`Top Glove ${tanker(d,'tg')}`,d.tk.tl&&`TL ${tanker(d,'tl')}`]),()=>Object.entries(TANKERS).map(([k,n])=>sel(n,'tk.'+k,t)+num(n+' total (MT)',`tk.${k}Mt`)).join('')]]}
   const st=p=>times(p)+chips('Status',p+'.status',['i/p','Done']);
   return[['c2','C2 send out',()=>L('c2'),()=>inp('To','c2.to')+chips('Pump','c2.pump',['P-101A','P-101B'])+num('Flow (mt/hr)','c2.flow')+st('c2')],
    ['vap','C2 vapor',()=>L('vap'),()=>num('E-102 (kg/h)','e102')+num('E-102NB (kg/h)','e102nb')],

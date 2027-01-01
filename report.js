@@ -9,6 +9,7 @@ export const SLOTS={
  c9:{title:'C9 pump back',from:['TK-5140A'],to:['NC-1','NC-2'],via:['P-5142']}};
 export const FORMS={T1:['feed','rpg','pipe','xfer','c9'],T2:[],T3:['xfer']};
 export const LIGHTS=['BZ','TL','TBA','C5'];
+export const TANKERS={syn:'BD Synthomer',tg:'BD Top Glove',tl:'TL'};
 export const blank=()=>({nc1:{},nc2:{},c2:{to:'NC2'},c3:{to:'TPP'},eq:{},bd:{},lt:{},tk:{},feed:[{}],rpg:[{}],pipe:[{}],xfer:[{}],c9:[{}],mov:[],jetty:[],work:[],extra:{}});
 const j=a=>(a||[]).join('/'),and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 const hr=v=>{v=String(v??'').trim();return/^\d{1,2}[:.]?\d{2}$/.test(v)?v.replace(/\D/g,'').padStart(4,'0')+'hrs':v};
@@ -40,14 +41,18 @@ export function report(term,date,d){const[y,m,day]=date.split('-'),dt=[day,m,y].
  if(term==='T1'){for(const[n,k]of[['NC-1','nc1'],['NC-2','nc2']]){const c=d[k];if(!c.pump&&!c.suction&&!c.header&&!c.amp)continue;out.push(`*${n}*`);if(c.pump)out.push(`${c.pump} (Feed pump)`);if(c.suction)out.push(`• Suction : ${c.suction} kg/cm²`);if(c.header)out.push(`• Header : ${c.header} kg/cm²`);if(c.amp)out.push(`• Amp : ${c.amp}A`)}out.push(...b(x('NC')));sec('*Chemical movement*',b([...mv,...x('Movement')]))}
  if(term==='T2'){const l=t2(d);sec('*Chemical movement* :',b([l.c2,l.vap,l.pk,l.vret,l.k101,l.c3,l.k201,l.p401,...mv,...x('Movement')]))}
  if(term==='T3'){const no=LIGHTS.filter(k=>d.lt[k]==='No movement'),bd=bdText(d);
-  sec('*CHEMICAL MOVEMENT*',b([...mv,no.length&&`${and(no)} no movement.`,...LIGHTS.filter(k=>d.lt[k]==='Rundown i/p').map(k=>`${k} rundown i/p`),bd&&'BD '+bd,d.tk.syn&&`BD tanker Synthomer : ${d.tk.syn}`,d.tk.tg&&`BD Top Glove : ${d.tk.tg}`,d.tk.tl&&`TL Tanker : ${d.tk.tl}`,...x('Movement')]))}
+  sec('*CHEMICAL MOVEMENT*',b([...mv,no.length&&`${and(no)} no movement.`,...LIGHTS.filter(k=>d.lt[k]==='Rundown i/p').map(k=>`${k} rundown i/p`),bd&&'BD '+bd,d.tk.syn&&`BD tanker Synthomer : ${tanker(d,'syn')}`,d.tk.tg&&`BD Top Glove : ${tanker(d,'tg')}`,d.tk.tl&&`TL Tanker : ${tanker(d,'tl')}`,...x('Movement')]))}
  sec(term==='T2'?'*MAINTENANCE /CONTRACTOR ACTIVITY:*':'*Maintenance/Instrument/Contractors Activity*',work,term!=='T2');
  if(term==='T2')sec('*Jetty/ OSBL*',b([...d.jetty.map(move),...x('Jetty')]),false);
  return out.join('\n')}
+const mt=(d,k)=>String(d.tk[k+'Mt']??'').trim(),counted=v=>v&&v!=='nil';
+// Tanker count with its total, e.g. 2 (58.048MT)
+export const tanker=(d,k)=>{const n=d.tk[k];return counted(n)&&mt(d,k)?`${n} (${mt(d,k)}MT)`:n};
 export const bdText=d=>[d.bd.run?.length&&`rundown ${j(d.bd.run)}`,d.bd.circ?.length&&`circulation on ${j(d.bd.circ)}`].filter(Boolean).join(', ');
 export function checks(term,d){const w=[];if(term==='T1')for(const[k,n]of[['nc1','NC-1'],['nc2','NC-2']]){const c=d[k];if((c.pump||c.suction||c.header||c.amp)&&!(c.pump&&c.suction&&c.header&&c.amp))w.push(`${n}: pump or readings incomplete`)}
  for(const k of FORMS[term])for(const m of d[k])if(!slot(k,m)&&m.status!=='NIL'&&touched(m))w.push(`${SLOTS[k].title}: no tank selected, so it is not in the report`);
  for(const m of[...d.mov,...(term==='T2'?d.jetty:[])])if(!move(m))w.push('A movement has no tank, so it is not in the report');
+ if(term==='T3')for(const k in TANKERS)if(mt(d,k)&&!counted(d.tk[k]))w.push(`${TANKERS[k]}: MT is filled but there is no tanker count, so it is not in the report`);
  if(d.work.some(x=>x.who?.trim()&&!x.desc?.trim()))w.push('A maintenance entry has no work description, so it is not in the report');return w}
 // Brings a saved report (including ones made with the previous version) to the current shape
 export function upgrade(term,old){const o=structuredClone(old||{}),d={...blank(),...o};
