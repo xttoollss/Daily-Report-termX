@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blank, carry, checks, report } from '../report.js';
+import { blank, brief, carry, checks, report } from '../report.js';
 
 const t3 = tk => report('T3', '2027-01-01', { ...blank(), tk });
 
@@ -27,4 +27,26 @@ test('warns when MT is filled but there is no tanker count', () => {
 
 test('MT does not carry over to the next report', () => {
   assert.deepEqual(carry('T3', { ...blank(), tk: { syn: '2', synMt: '58' } }).tk, {});
+});
+
+const NIL = '• Naphtha transfer : Nil';
+const withForm = (term, forms) => report(term, '2027-01-01', { ...blank(), ...forms }).split('\n');
+const real = { from: ['TK-A'], to: ['2TK-E'], status: 'Done' };
+
+test('Naphtha transfer NIL is in the T1 and T3 report', () => {
+  for (const term of ['T1', 'T3']) assert.ok(withForm(term, { xfer: [{ status: 'NIL' }] }).includes(NIL), term);
+  assert.equal(brief('xfer', { status: 'NIL' }), 'Nil');
+  assert.deepEqual(checks('T3', { ...blank(), xfer: [{ status: 'NIL' }] }), []);
+});
+
+test('Nil shows once, and not next to a real transfer', () => {
+  assert.equal(withForm('T3', { xfer: [{ status: 'NIL' }, { status: 'NIL' }] }).filter(l => l === NIL).length, 1);
+  const lines = withForm('T3', { xfer: [real, { status: 'NIL' }] });
+  assert.ok(lines.includes('• Naphtha transfer from TK-A to 2TK-E Done'));
+  assert.ok(!lines.includes(NIL));
+});
+
+test('NIL on other forms stays out of the report, and Nil does not carry over', () => {
+  assert.ok(!withForm('T1', { feed: [{ status: 'NIL' }], c9: [{ status: 'NIL' }] }).some(l => /nil/i.test(l)));
+  assert.deepEqual(carry('T3', { ...blank(), xfer: [{ status: 'NIL' }] }).xfer, [{}]);
 });

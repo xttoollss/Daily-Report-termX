@@ -21,10 +21,11 @@ export const running=m=>m.status==='i/p'||(!m.status&&!m.stop&&!m.resume);
 const ongoing=m=>m.status==='i/p'||(!m.status&&(!m.stop||!!m.resume));
 const tail=m=>times(m)+(m.status==='Done'?' Done':running(m)?`${m.start||m.etc?',':''} i/p`:'');
 export const touched=m=>Object.entries(m).some(([k,v])=>k!=='type'&&(Array.isArray(v)?v.length:String(v??'').trim()));
-export function slot(k,m){m={...m,_k:k};if(m.status==='NIL')return'';if(m.status==='No movement')return'RPG no movement';
+const XNIL='Naphtha transfer : Nil';
+export function slot(k,m){m={...m,_k:k};if(m.status==='NIL')return k==='xfer'?XNIL:'';if(m.status==='No movement')return'RPG no movement';
  const f=tanks(m,'from'),t=tanks(m,'to'),v=tanks(m,'via');if(!f&&!t)return'';const F=f?` from ${f}`:'',T=t?` to ${t}`:'',V=v?` via ${v}`:'';
  return{feed:`Naphtha s/out feed${F}${T}${V}`,rpg:`RPG rundown into ${t}`,pipe:`Pipeline transfer RPG${F} to Wilmar${t?' '+t:''}`,xfer:`Naphtha transfer${F}${T}`,c9:`C9 pump back${F}${T}${V}`}[k]+tail(m)}
-export function brief(k,m){if(m.status==='NIL')return'NIL (not in report)';if(m.status==='No movement')return'No movement';const x={...m,_k:k},s=[tanks(x,'from'),tanks(x,'to')].filter(Boolean).join(' → ');return s?s+' ·'+tail(m).replace(/^,/,''):touched(m)?'No tank selected':''}
+export function brief(k,m){if(m.status==='NIL')return k==='xfer'?'Nil':'NIL (not in report)';if(m.status==='No movement')return'No movement';const x={...m,_k:k},s=[tanks(x,'from'),tanks(x,'to')].filter(Boolean).join(' → ');return s?s+' ·'+tail(m).replace(/^,/,''):touched(m)?'No tank selected':''}
 export function move(m){const{type='Transfer',product:p='',from:f='',to:t='',via:v=''}=m;if(!f&&!t)return'';const V=v?` via ${v}`:'',F=f?` from ${f}`:'',T=t?` to ${t}`:'';
  const s={'Transfer':`${p} transfer${F}${T}${V}`,'S/out feed':`${p} s/out feed${F}${T}${V}`,'Rundown':`${p} rundown into ${t||f}`,'Pipeline':`${p} pipeline transfer${F}${T}${V}`,'Pump back':`${p} pump back${F}${T}${V}`,'Circulation':`${p} circulation on ${f||t}`}[type];return s.trim()+tail(m)}
 // T2 lines, shared by the report and the section summaries
@@ -37,7 +38,8 @@ export function t2(d){const c=d.c2,g=d.c3,q=d.eq,on=(n,a)=>a?.length?`${n}${j(a)
 export function report(term,date,d){const[y,m,day]=date.split('-'),dt=[day,m,y].join(term==='T2'?'.':'/'),x=k=>(d.extra[k]||[]).map(s=>s.trim()).filter(Boolean),b=a=>a.filter(Boolean).map(s=>'• '+s);
  const work=d.work.filter(w=>w.desc?.trim()).map(w=>{const s=`${w.who?w.who+(term==='T2'?' - ':'- '):''}${w.desc.trim()}${w.status?' - '+w.status:''}`;return term==='T2'?'• '+s:s}).concat(term==='T2'?b(x('Maintenance')):x('Maintenance'));
  const out=[`*Terminal ${term[1]}*`,term==='T2'?`Date: ${dt}`:`\nDate : ${dt}`];const sec=(h,l,gap=true)=>{if(l.length)out.push((gap?'\n':'')+h+(gap&&term!=='T2'?'\n':''),...l)};
- const mv=[...FORMS[term].flatMap(k=>d[k].map(m=>slot(k,m))),...d.mov.map(move)];
+ // Nil only when there is no real transfer next to it
+ const mv=[...FORMS[term].flatMap(k=>{const l=d[k].map(m=>slot(k,m)).filter(Boolean),r=l.filter(s=>s!==XNIL);return r.length?r:l.slice(0,1)}),...d.mov.map(move)];
  if(term==='T1'){for(const[n,k]of[['NC-1','nc1'],['NC-2','nc2']]){const c=d[k];if(!c.pump&&!c.suction&&!c.header&&!c.amp)continue;out.push(`*${n}*`);if(c.pump)out.push(`${c.pump} (Feed pump)`);if(c.suction)out.push(`• Suction : ${c.suction} kg/cm²`);if(c.header)out.push(`• Header : ${c.header} kg/cm²`);if(c.amp)out.push(`• Amp : ${c.amp}A`)}out.push(...b(x('NC')));sec('*Chemical movement*',b([...mv,...x('Movement')]))}
  if(term==='T2'){const l=t2(d);sec('*Chemical movement* :',b([l.c2,l.vap,l.pk,l.vret,l.k101,l.c3,l.k201,l.p401,...mv,...x('Movement')]))}
  if(term==='T3'){const no=LIGHTS.filter(k=>d.lt[k]==='No movement'),bd=bdText(d);
