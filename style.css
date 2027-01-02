@@ -39,3 +39,5 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0;background
 #app{min-height:calc(100dvh - 44px);display:flex;flex-direction:column}#app>footer{margin-top:auto}#form{padding-bottom:14px}#preview{margin:0 0 14px}
 #splash{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#020d23;animation:splash .3s 1s forwards}#splash img{border-radius:22%}
 @keyframes splash{to{opacity:0;visibility:hidden}}a.link{display:flex;width:max-content;align-items:center;min-height:44px;text-decoration:none}
+#ask{width:min(100% - 32px,400px);padding:20px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);color:inherit;outline:0}#ask::backdrop{background:#0009}
+#ask h2{font-size:17px}#ask p{margin:8px 0 18px;font-size:15px}#ask div{display:grid;grid-template-columns:1fr 1fr;gap:10px}

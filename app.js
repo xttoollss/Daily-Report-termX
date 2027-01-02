@@ -4,6 +4,13 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const cloud=!U.includes('YOUR-PROJECT');let db,term='T1',step=0,d=blank(),base=null,key,timer,seq=0,ready=false,open='',more=new Set();
 const get=p=>p.split('.').reduce((o,k)=>o?.[k],d),set=(p,v)=>{const a=p.split('.'),k=a.pop();a.reduce((o,x)=>o[x]??={},d)[k]=v};
 const lsKey=k=>`tdr2:${k.t}:${k.date}`,status=(t,bad)=>{$('#status').textContent=t;$('#status').className=bad?'bad':''};
+// Own question box. Answers 'yes', 'no', or '' when closed with Back or Esc. One question at a time.
+const box=document.body.appendChild(document.createElement('dialog'));box.id='ask';box.tabIndex=-1;box.setAttribute('aria-labelledby','ask-t');let asking=Promise.resolve();
+const ask=(title,text,yes,no='Cancel')=>asking=asking.then(()=>new Promise(done=>{
+ box.innerHTML=`<h2 id="ask-t">${esc(title)}</h2><p>${esc(text)}</p><div><button type="button">${no}</button><button type="button" class="main">${yes}</button></div>`;
+ const[n,y]=box.querySelectorAll('button');n.onclick=()=>box.close('no');y.onclick=()=>box.close('yes');box.returnValue='';box.onclose=()=>done(box.returnValue);
+ // Focus on the box, so a key pressed while typing does not answer
+ box.showModal();box.focus()}));
 const inp=(l,p,x='')=>`<label class="row"><span>${l}</span><input data-p="${p}" value="${esc(get(p))}" ${x}></label>`;
 const num=(l,p)=>inp(l,p,'inputmode="decimal"');
 const chip=(p,v,on,multi)=>`<button type="button" data-chip="${p}" data-v="${v}" ${multi?'data-multi':''} aria-pressed="${on}">${v}</button>`;
@@ -58,7 +65,8 @@ async function push(k,data){const local=JSON.parse(localStorage.getItem(lsKey(k)
  let q=local.base?t().update(row).eq('terminal',k.t).eq('report_date',k.date).eq('updated_at',local.base):t().insert(row);
  let{data:r,error}=await q.select('updated_at');
  if(error&&error.code!=='23505')throw error;
- if(!r?.length){if(!confirm(`Someone else has saved the ${k.t} report for ${k.date}. OK = replace it with yours. Cancel = use theirs.`)){localStorage.removeItem(lsKey(k));if(k===key)await load();return}
+ if(!r?.length){let a='';while(!a)a=await ask('Someone else saved this report',`${k.t}, ${new Date(k.date).toLocaleDateString('en-GB',{timeZone:'UTC',day:'2-digit',month:'short',year:'numeric'})}. Only one version can stay. The other one is lost.`,'Replace with mine','Use theirs');
+  if(a==='no'){localStorage.removeItem(lsKey(k));if(k===key)await load();return}
   ({data:r,error}=await t().upsert(row).select('updated_at'));if(error)throw error}
  const now=JSON.stringify(data)!==snap;keep(k,data,r[0].updated_at,now);if(k===key){base=r[0].updated_at;status('Saved')}}
 async function load(){const n=++seq,k={t:term,date:$('#date').value};ready=false;key=k;d=blank();base=null;preview(false);render();status('Loading…');
@@ -72,16 +80,16 @@ async function previous(){const k=key;let old;
 async function go(t){if(timer)save();term=t;more.clear();goStep(0);await load()}
 document.addEventListener('input',e=>{const p=e.target.dataset.p;if(p){set(p,e.target.value);for(const[id,,sum]of all())$(`[data-sum="${id}"]`).outerHTML=sumTag(id,sum());changed()}});
 document.addEventListener('toggle',e=>{const p=e.target.dataset?.more;if(p)e.target.open?more.add(p):more.delete(p)},true);
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;let focus='';
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;let focus='';
  if(a.term)return go(a.term);if(a.step)return goStep(+a.step);
  if(a.sec){open=open===a.sec?'':a.sec;render();const s=$('#s-'+a.sec);s.querySelector('button').focus({preventScroll:true});if(open){const r=s.getBoundingClientRect(),top=$('#bar').offsetHeight;if(r.top<top||r.bottom>innerHeight-70)s.scrollIntoView({block:'start'})}return}
  if(a.chip){const v=get(a.chip);set(a.chip,'multi'in a?(v?.includes(a.v)?v.filter(x=>x!==a.v):[...(v||[]),a.v].sort()):v===a.v?'':a.v);focus=`[data-chip="${a.chip}"][data-v="${a.v}"]`}
  else if(a.other){if(get(a.other)===undefined){set(a.other,'');focus=`[data-p="${a.other}"]`}else{set(a.other,undefined);focus=`[data-other="${a.other}"]`}}
  else if(a.now){set(a.now,new Date().toTimeString().slice(0,5).replace(':','')+'hrs');focus=`[data-now="${a.now}"]`}
  else if(a.add){const l=get(a.add)??[];l.push(a.add.startsWith('extra')?'':a.add==='jetty'?{type:'Pipeline'}:{});set(a.add,l)}
- else if(a.del){const v=get(a.del)[+a.i];if((typeof v==='string'?v.trim():touched(v))&&!confirm('Remove this entry?'))return;get(a.del).splice(+a.i,1);more.clear()}
+ else if(a.del){const v=get(a.del)[+a.i];if((typeof v==='string'?v.trim():touched(v))&&await ask('Remove this entry?','It is removed from the shared report.','Remove')!=='yes')return;get(a.del).splice(+a.i,1);more.clear()}
  else if(a.reset){const s=STEPS[term][step];if(!reset(structuredClone(d),a.reset,s))return status('Nothing to reset');
-  if(!confirm(`Reset ${a.title}? Everything filled in here is cleared from the shared report.`))return;reset(d,a.reset,s);more.clear();focus=`[data-reset="${a.reset}"]`}
+  if(await ask(`Reset ${a.title}?`,'Everything filled in here is cleared from the shared report.','Reset')!=='yes')return;reset(d,a.reset,s);more.clear();focus=`[data-reset="${a.reset}"]`}
  else return;render();if(focus)$(focus)?.focus({preventScroll:true});changed()});
 $('#next').onclick=e=>{if(!ready)return;
  // detail>1: a double tap on Preview must not skip straight to WhatsApp
