@@ -56,6 +56,13 @@ export function checks(term,d){const w=[];if(term==='T1')for(const[k,n]of[['nc1'
  for(const m of[...d.mov,...(term==='T2'?d.jetty:[])])if(!move(m))w.push('A movement has no tank, so it is not in the report');
  if(term==='T3')for(const k in TANKERS)if(mt(d,k)&&!counted(d.tk[k]))w.push(`${TANKERS[k]}: MT is filled but there is no tanker count, so it is not in the report`);
  if(d.work.some(x=>x.who?.trim()&&!x.desc?.trim()))w.push('A maintenance entry has no work description, so it is not in the report');return w}
+// Empties one section of the form. Returns false when it was empty already
+const PARTS={vap:['e102','e102nb'],e1:['eq.pk','eq.p01','eq.k101','vret'],e2:['eq.k201','eq.max','eq.p401']};
+const filled=v=>JSON.stringify(v,(k,x)=>x===''||(Array.isArray(x)&&!x.length)?undefined:x);
+export function reset(d,id,step){const b=blank();let was=false;
+ for(const p of id==='extra'?['extra.'+step]:PARTS[id]??[id]){const[k,sub]=p.split('.'),o=sub?d[k]:d,e=sub?b[k]:b,f=sub??k;
+  was||=filled(o[f])!==filled(e[f]);if(f in e)o[f]=e[f];else delete o[f]}
+ return was}
 // Brings a saved report (including ones made with the previous version) to the current shape
 export function upgrade(term,old){const o=structuredClone(old||{}),d={...blank(),...o};
  for(const k of Object.keys(SLOTS))if(!d[k]?.length)d[k]=[{}];

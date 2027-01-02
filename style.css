@@ -16,7 +16,7 @@ h1{font-size:16px;margin:0}h2{font-size:14px;margin:0}
 #bar{position:sticky;top:0;z-index:2;border-radius:0 0 14px 14px;margin:0 -14px;padding:8px 14px 0}
 .bar,.row,.meta{display:flex;align-items:center;gap:8px;justify-content:space-between}
 nav{display:flex}nav button{flex:1;border:0;background:none;border-bottom:3px solid transparent;border-radius:0;color:var(--mut)}nav [aria-current]{border-color:var(--ac);color:var(--ink);font-weight:700}
-.meta{padding:8px 0}#out{margin-left:auto}
+.meta{padding:8px 0}.reset{display:block;margin:10px 0 6px auto}
 #status{display:block;min-height:26px;padding:4px 0;color:var(--mut)}#status.bad{color:var(--warn);font-weight:600}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.chips button{min-width:44px}#terms{flex:none}
 ::placeholder{color:var(--mut);opacity:1;font-style:italic}

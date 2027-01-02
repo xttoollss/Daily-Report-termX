@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blank, brief, carry, checks, report } from '../report.js';
+import { blank, brief, carry, checks, report, reset } from '../report.js';
 
 const t3 = tk => report('T3', '2027-01-01', { ...blank(), tk });
 
@@ -49,4 +49,23 @@ test('Nil shows once, and not next to a real transfer', () => {
 test('NIL on other forms stays out of the report, and Nil does not carry over', () => {
   assert.ok(!withForm('T1', { feed: [{ status: 'NIL' }], c9: [{ status: 'NIL' }] }).some(l => /nil/i.test(l)));
   assert.deepEqual(carry('T3', { ...blank(), xfer: [{ status: 'NIL' }] }).xfer, [{}]);
+});
+
+test('reset empties one section only, and every field of it', () => {
+  const full = () => ({ ...blank(), nc1: { pump: 'G' }, nc2: { pump: 'E' }, c2: { to: 'X', flow: '5' }, e102: '1', e102nb: '2', vret: '3',
+    eq: { pk: ['A'], p01: ['B'], k101: ['A'], k201: ['A'], max: ['Yes'], p401: ['B'] }, tk: { syn: '2', synMt: '58' }, feed: [{ from: ['TK-5100A'] }, {}],
+    extra: { NC: ['a'], Movement: ['b'] } });
+  const after = (id, step) => { const d = full(); assert.equal(reset(d, id, step), true); return d; };
+  assert.deepEqual(after('nc1'), { ...full(), nc1: {} });
+  assert.deepEqual(after('feed'), { ...full(), feed: [{}] });
+  assert.deepEqual(after('tk'), { ...full(), tk: {} });
+  assert.deepEqual(after('c2'), { ...full(), c2: { to: 'NC2' } });
+  assert.deepEqual(after('extra', 'Movement'), { ...full(), extra: { NC: ['a'] } });
+  const { e102, e102nb, ...noVapor } = full();
+  assert.deepEqual(after('vap'), noVapor);
+  const { vret, ...rest } = full();
+  assert.deepEqual(after('e1'), { ...rest, eq: { k201: ['A'], max: ['Yes'], p401: ['B'] } });
+  assert.deepEqual(after('e2').eq, { pk: ['A'], p01: ['B'], k101: ['A'] });
+  assert.equal(reset(blank(), 'feed'), false);
+  assert.equal(reset(blank(), 'extra', 'NC'), false);
 });

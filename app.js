@@ -1,5 +1,5 @@
 import{SUPABASE_URL as U,SUPABASE_ANON_KEY as K}from'./config.js';
-import{STEPS,SLOTS,FORMS,LIGHTS,blank,report,checks,carry,upgrade,brief,move,touched,t2,bdText,tanker,TANKERS}from'./report.js';
+import{STEPS,SLOTS,FORMS,LIGHTS,blank,report,checks,carry,upgrade,brief,move,touched,t2,bdText,tanker,TANKERS,reset}from'./report.js';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cloud=!U.includes('YOUR-PROJECT');let db,term='T1',step=0,d=blank(),base=null,key,timer,seq=0,ready=false,open='',more=new Set();
 const get=p=>p.split('.').reduce((o,k)=>o?.[k],d),set=(p,v)=>{const a=p.split('.'),k=a.pop();a.reduce((o,x)=>o[x]??={},d)[k]=v};
@@ -45,7 +45,7 @@ const list=(id,a)=>`<datalist id="${id}">${a.map(v=>`<option value="${v}">`).joi
 function render(){
  $('#terms').innerHTML=Object.keys(STEPS).map(t=>`<button data-term="${t}" aria-pressed="${t===term}">${t}</button>`).join('');
  $('#steps').innerHTML=STEPS[term].map((n,i)=>`<button data-step="${i}" ${i===step?'aria-current="step"':''}>${n}</button>`).join('');
- $('#form').innerHTML=list('tanks',TANKS[term])+list('prod',PROD[term])+list('who',['SANICS','EcoLab','TCSB','Elect','Rotating','Static','Inst'])+all().map(([id,t,sum,f])=>{const o=open===id;return`<section class="sec" id="s-${id}"><h2><button type="button" data-sec="${id}" aria-expanded="${o}"><span><b>${t}</b>${sumTag(id,sum())}</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></h2>${o?`<div class="in">${f()}</div>`:''}</section>`}).join('');
+ $('#form').innerHTML=list('tanks',TANKS[term])+list('prod',PROD[term])+list('who',['SANICS','EcoLab','TCSB','Elect','Rotating','Static','Inst'])+all().map(([id,t,sum,f])=>{const o=open===id;return`<section class="sec" id="s-${id}"><h2><button type="button" data-sec="${id}" aria-expanded="${o}"><span><b>${t}</b>${sumTag(id,sum())}</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></h2>${o?`<div class="in">${f()}<button type="button" class="reset" data-reset="${id}" data-title="${t}">Reset</button></div>`:''}</section>`}).join('');
  $('#form').disabled=!ready;preview(!$('#preview').hidden)}
 function preview(on){$('#preview').hidden=!on;$('#next').textContent=on?'Share to WhatsApp':step<STEPS[term].length-1?'Next':'Preview'}
 function goStep(i){step=i;open=sections(STEPS[term][i]).length===1?sections(STEPS[term][i])[0][0]:'';preview(false);render();scrollTo(0,0)}
@@ -80,6 +80,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(a.now){set(a.now,new Date().toTimeString().slice(0,5).replace(':','')+'hrs');focus=`[data-now="${a.now}"]`}
  else if(a.add){const l=get(a.add)??[];l.push(a.add.startsWith('extra')?'':a.add==='jetty'?{type:'Pipeline'}:{});set(a.add,l)}
  else if(a.del){const v=get(a.del)[+a.i];if((typeof v==='string'?v.trim():touched(v))&&!confirm('Remove this entry?'))return;get(a.del).splice(+a.i,1);more.clear()}
+ else if(a.reset){const s=STEPS[term][step];if(!reset(structuredClone(d),a.reset,s))return status('Nothing to reset');
+  if(!confirm(`Reset ${a.title}? Everything filled in here is cleared from the shared report.`))return;reset(d,a.reset,s);more.clear();focus=`[data-reset="${a.reset}"]`}
  else return;render();if(focus)$(focus)?.focus({preventScroll:true});changed()});
 $('#next').onclick=e=>{if(!ready)return;
  // detail>1: a double tap on Preview must not skip straight to WhatsApp
@@ -99,9 +101,5 @@ if(!cloud)start();else try{
   // Supabase needs an email, so "operator" becomes operator@daily-report.internal. A full email also works.
   const u=$('#user').value.trim().toLowerCase(),{error}=await db.auth.signInWithPassword({email:u.includes('@')?u:u+'@daily-report.internal',password:$('#pass').value});
   if(error)return $('#msg').textContent=error.message;start()};
- $('#out').hidden=false;$('#out').onclick=async()=>{
-  // On weak signal signOut can hang or fail and keep the session, so always clear it from this phone.
-  await Promise.race([db.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))]);
-  localStorage.removeItem(`sb-${new URL(U).hostname.split('.')[0]}-auth-token`);location.reload()};
  const{data:{session}}=await db.auth.getSession();if(session)start();else $('#auth').hidden=false}
 catch(e){console.error(e);$('#auth').hidden=false;$('#msg').textContent='Cannot connect. Check your internet connection and reload the page.'}
